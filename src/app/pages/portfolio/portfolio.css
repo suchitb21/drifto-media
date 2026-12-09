@@ -1,6 +1,6 @@
 /* =============================================================
-   PORTFOLIO COMPONENT — CSS Infinite Marquee
-   No JavaScript during scroll — pure GPU transform animation.
+   PORTFOLIO COMPONENT — Static Masonry Gallery
+   No auto-scroll — a still collage, images fade up into view.
    All design tokens in :host for easy theming.
    ============================================================= */
 
@@ -15,24 +15,12 @@
   --pf-black:           #000000;
   --pf-text-primary:    #000000;
   --pf-text-muted:      rgba(0, 0, 0, 0.5);
-  --pf-tab-inactive-bg: #000000;
-  --pf-tab-inactive-txt:#fff5dc;
-  --pf-tab-active-bg:   #ff6105;
-  --pf-tab-active-txt:  #000000;
   --pf-caption-bg:      rgba(0, 0, 0, 0.78);
   --pf-caption-txt:     #fff5dc;
   --pf-play-color:      #ff6105;
 
-  /* Slide dimensions — change here to resize all slides */
-  --pf-slide-gap:       1rem;       /* gap between slides           */
-  --pf-portrait-w:      280px;      /* Reels slide width            */
-  --pf-square-w:        280px;      /* Social slide width           */
-  --pf-landscape-w:     420px;      /* Long Form slide width        */
-
-  /* Scroll speeds — lower = faster */
-  --pf-speed-reels:     15s;        /* portrait strip speed         */
-  --pf-speed-social:    16s;        /* square strip speed           */
-  --pf-speed-longform:  17s;        /* landscape strip speed        */
+  /* Gallery layout */
+  --pf-gap:             0.75rem;   /* gap between images, both axes */
 
   /* Typography */
   --pf-font-head: 'Anton', Arial, sans-serif;
@@ -42,26 +30,23 @@
 }
 
 
-
-
 /* ─────────────────────────────────────────────────────────────
-   3. SECTION WRAPPER
+   2. SECTION WRAPPER
    ───────────────────────────────────────────────────────────── */
 .portfolio {
   background-color: var(--pf-bg);
   width: 100%;
   padding: clamp(7rem, 10vw, 10rem) 0;
-  /* No overflow:hidden here — the viewport handles clipping */
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   4. SECTION HEADER
+   3. SECTION HEADER
    ───────────────────────────────────────────────────────────── */
 .portfolio__header {
   text-align: center;
   padding: 0 clamp(1.5rem, 5vw, 5rem);
-  margin-bottom: clamp(2rem, 4vw, 3rem);
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
 }
 
 .portfolio__title {
@@ -92,193 +77,84 @@
 
 
 /* ─────────────────────────────────────────────────────────────
-   5. TAB SWITCHER
+   4. MASONRY GALLERY
+   Columns laid out side by side; each column stacks its own
+   items top to bottom. Items keep their natural aspect ratio,
+   so column heights vary naturally — the masonry look.
    ───────────────────────────────────────────────────────────── */
-.portfolio__tabs {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: clamp(2rem, 5vw, 3.5rem);
-  padding: 0 clamp(1rem, 4vw, 3rem);
-}
-
-.portfolio__tab {
-  font-family: 'Poppins' , sans-serif;
-  font-weight: 600;
-  font-size: clamp(0.6rem, 1.1vw, 0.88rem);
-  /* letter-spacing: 0.08em; */
-  text-transform: uppercase;
-  padding: 0.6rem 1.5rem;
-  border-radius: 999px;
-  border: none;
-  cursor: pointer;
-  background-color: var(--pf-tab-inactive-bg);
-  color: var(--pf-tab-inactive-txt);
-  transition: background-color 0.25s ease, color 0.25s ease,
-              transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.portfolio__tab--active {
-  background-color: var(--pf-tab-active-bg);
-  color: var(--pf-tab-active-txt);
-  box-shadow: 0 4px 16px rgba(255, 97, 5, 0.4);
-  transform: translateY(-2px);
-}
-
-.portfolio__tab:hover:not(.portfolio__tab--active) {
-  opacity: 0.75;
-  transform: translateY(-1px);
-}
-
-
-/* ─────────────────────────────────────────────────────────────
-   6. PANEL WRAPPER
-   [hidden] keeps all panels in DOM — no reflow on tab switch.
-   ───────────────────────────────────────────────────────────── */
-.portfolio__panel {
+.portfolio__gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--pf-gap);
   width: 100%;
+  box-sizing: border-box;   /* padding must not add to the 100% width (caused mobile overflow) */
+  padding: 0 var(--pf-gap);
 }
 
-.portfolio__panel[hidden] {
-  display: none;
+.portfolio__column {
+  min-width: 0;
 }
 
-
-/* ─────────────────────────────────────────────────────────────
-   7. VIEWPORT
-   Clips the overflowing track so only visible slides show.
-   Edge fade masks give the strip a soft horizon effect.
-   ───────────────────────────────────────────────────────────── */
-.portfolio__viewport {
-  width: 100%;
-  overflow: hidden;                /* clips the sliding track        */
-  position: relative;
-
-  /* Soft fade at left and right edges — like the reference image */
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 8%,
-    black 92%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 8%,
-    black 92%,
-    transparent 100%
-  );
-}
-
-/* Pause on hover — gives user time to read/click */
-.portfolio__viewport:hover .portfolio__track {
-  animation-play-state: paused;
-}
-
-
-/* ─────────────────────────────────────────────────────────────
-   8. TRACK — the scrolling flex row
-   Contains slides rendered TWICE (Set A + Set B).
-   The animation moves it left by 50% then snaps back to 0.
-   Because Set A === Set B visually, the snap is invisible.
-   ───────────────────────────────────────────────────────────── */
-.portfolio__track {
+.portfolio__column {
   display: flex;
-  flex-direction: row;
-  gap: var(--pf-slide-gap);
-
-  /* Prevent wrapping — all slides must stay in one line */
-  flex-wrap: nowrap;
-  width: max-content;             /* expands to fit all slides      */
-  padding-top: clamp(1rem , 3vw , 3rem);
-
-  /* GPU layer — keeps compositing off the main thread */
-  will-change: transform;
-}
-
-/* ── Per-track animation speeds ─────────────────────────────── */
-.portfolio__track--reels    { animation: marquee var(--pf-speed-reels)    linear infinite; }
-.portfolio__track--social   { animation: marquee var(--pf-speed-social)   linear infinite; }
-.portfolio__track--longform { animation: marquee var(--pf-speed-longform) linear infinite; }
-
-
-/* ─────────────────────────────────────────────────────────────
-   9. MARQUEE KEYFRAME
-   Moves the track left by exactly half its total width.
-   Since the track = Set A + Set B (identical), the reset
-   at 0% is visually identical to the end of Set A at 50%.
-   Result: a perfectly seamless infinite loop.
-   ───────────────────────────────────────────────────────────── */
-@keyframes marquee {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  flex-direction: column;
+  gap: var(--pf-gap);
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   10. SLIDE BASE STYLES
+   5. GALLERY ITEM
    ───────────────────────────────────────────────────────────── */
-.portfolio__slide {
+.portfolio__item {
   position: relative;
-  flex-shrink: 0;                 /* must not shrink in the flex row */
-  border-radius: 1rem;
+  width: 100%;
   overflow: hidden;
-  cursor: pointer;
   background-color: var(--pf-black);
 
-  /* Promote to own GPU compositing layer */
-  transform: translateZ(0);
-  transition: box-shadow 0.3s ease, transform 0.3s ease;
+  transition: box-shadow 0.3s ease, transform 0.3s ease,
+              opacity 0.8s ease, translate 0.8s ease;
+
+  /* Fade-up state — flipped to visible by IntersectionObserver */
+  opacity: 0;
+  translate: 0 1.5rem;
 }
 
-.portfolio__slide:hover {
+.portfolio__item--visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.portfolio__item--clickable {
+  cursor: pointer;
+}
+
+.portfolio__item--clickable:hover {
   box-shadow: 0 16px 48px rgba(255, 97, 5, 0.3);
-  transform: translateZ(0) scale(1.03);  /* subtle lift on hover   */
-}
-
-/* ── Portrait — Reels 9:16 ────────────────────────────────── */
-.portfolio__slide--portrait {
-  width: var(--pf-portrait-w);
-  aspect-ratio: 9 / 16;
-}
-
-/* ── Square — Social 1:1 ──────────────────────────────────── */
-.portfolio__slide--square {
-  width: var(--pf-square-w);
-  aspect-ratio: 1 / 1;
-}
-
-/* ── Landscape — Long Form 16:9 ───────────────────────────── */
-.portfolio__slide--landscape {
-  width: var(--pf-landscape-w);
-  aspect-ratio: 16 / 9;
+  transform: scale(1.03);
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   11. THUMBNAIL IMAGE
-   Fills slide. <img> facade — no iframes. Performance critical.
+   6. THUMBNAIL IMAGE
+   Natural aspect ratio — no forced crop, true collage look.
    ───────────────────────────────────────────────────────────── */
 .portfolio__thumb {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   object-fit: cover;
-  object-position: center;
-  background-color: #1a1a1a;     /* placeholder while loading      */
+  background-color: #1a1a1a;     /* placeholder while loading */
   transition: transform 0.4s ease;
 }
 
-.portfolio__slide:hover .portfolio__thumb {
+.portfolio__item--clickable:hover .portfolio__thumb {
   transform: scale(1.06);
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   12. PLAY / LINK ICON OVERLAY
-   Fades in on hover. pointer-events:none so click hits slide.
+   7. PLAY / LINK ICON OVERLAY  (reels only)
+   Fades in on hover. pointer-events:none so click hits the item.
    ───────────────────────────────────────────────────────────── */
 .portfolio__play-icon {
   position: absolute;
@@ -293,13 +169,13 @@
   pointer-events: none;
 }
 
-.portfolio__slide:hover .portfolio__play-icon {
+.portfolio__item--clickable:hover .portfolio__play-icon {
   opacity: 1;
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   13. CAPTION BAR — bottom-right, slides up on hover
+   8. CAPTION BAR — bottom-right, slides up on hover  (reels only)
    ───────────────────────────────────────────────────────────── */
 .portfolio__caption {
   position: absolute;
@@ -318,14 +194,13 @@
   border-radius: 0.5rem;
   padding: 0.35rem 0.6rem;
 
-  /* Starts hidden below — rises on hover */
   transform: translateY(0.6rem);
   opacity: 0;
   transition: transform 0.3s ease, opacity 0.3s ease;
   pointer-events: none;
 }
 
-.portfolio__slide:hover .portfolio__caption {
+.portfolio__item--clickable:hover .portfolio__caption {
   transform: translateY(0);
   opacity: 1;
 }
@@ -351,50 +226,25 @@
 
 
 /* ─────────────────────────────────────────────────────────────
-   14. RESPONSIVE — Tablet (≤ 768px)
+   9. RESPONSIVE — Tablet (≤ 768px)
    ───────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  :host {
-    --pf-portrait-w:  160px;
-    --pf-square-w:    200px;
-    --pf-landscape-w: 300px;
-    --pf-speed-reels:    22s;
-    --pf-speed-social:   25s;
-    --pf-speed-longform: 28s;
-  }
-
-  .portfolio__tab {
-    font-size: 0.68rem;
-    padding: 0.5rem 1rem;
-  }
-
-  /* Edge fade narrower on tablet */
-  .portfolio__viewport {
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  .portfolio__gallery {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   15. RESPONSIVE — Mobile (≤ 480px)
+   10. RESPONSIVE — Mobile (≤ 480px)
    ───────────────────────────────────────────────────────────── */
 @media (max-width: 480px) {
   :host {
-    --pf-portrait-w:  130px;
-    --pf-square-w:    160px;
-    --pf-landscape-w: 240px;
-    --pf-slide-gap:   0.65rem;
-    --pf-speed-reels:    14s;
-    --pf-speed-social:   15s;
-    --pf-speed-longform: 16s;
+    --pf-gap: 0.5rem;
   }
 
-  .portfolio__tab {
-    flex: 1 1 auto;
-    text-align: center;
-    font-size: 0.62rem;
-    padding: 0.45rem 0.5rem;
+  .portfolio__gallery {
+    grid-template-columns: 1fr;
   }
 
   /* Caption always visible on touch devices */
@@ -406,28 +256,20 @@
   .portfolio__play-icon {
     opacity: 1;
   }
-
-  /* No edge fade on very small screens */
-  .portfolio__viewport {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
 }
 
 
 /* ─────────────────────────────────────────────────────────────
-   16. ACCESSIBILITY — reduce motion
-   Stops the marquee for users who prefer no animation.
+   11. ACCESSIBILITY — reduce motion
    ───────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .portfolio__track {
-    animation: none !important;
+  .portfolio__item {
+    transition: none !important;
+    opacity: 1 !important;
+    translate: 0 !important;
   }
 
-  .portfolio__thumb,
-  .portfolio__caption,
-  .portfolio__play-icon,
-  .portfolio__slide {
+  .portfolio__thumb {
     transition: none !important;
   }
 }
